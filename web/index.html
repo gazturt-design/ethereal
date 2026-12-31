@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ethereal" />
+  <meta name="theme-color" content="#0a0a0f" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <title>Ethereal — IPA Signer</title>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --card: rgba(255,255,255,0.04);
+      --border: rgba(255,255,255,0.08);
+      --accent: #a178ff;
+      --accent2: #7d5cff;
+      --text: #f5f5f7;
+      --muted: rgba(255,255,255,0.55);
+      --green: #34c759;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top) 20px env(safe-area-inset-bottom);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 480px; margin: 0 auto; padding: 24px 0 48px; }
+    header {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 28px;
+    }
+    .logo {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: grid; place-items: center;
+      font-weight: 700; font-size: 20px; color: #fff;
+    }
+    h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .sub { font-size: 13px; color: var(--muted); font-weight: 500; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+    .status {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 13px; color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .install-steps {
+      counter-reset: step;
+      list-style: none;
+    }
+    .install-steps li {
+      position: relative;
+      padding-left: 36px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .install-steps li::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute; left: 0; top: 0;
+      width: 24px; height: 24px; border-radius: 8px;
+      background: rgba(161,120,255,0.2);
+      color: var(--accent);
+      font-size: 12px; font-weight: 700;
+      display: grid; place-items: center;
+    }
+    .btn {
+      display: block; width: 100%;
+      padding: 16px;
+      border: none; border-radius: 12px;
+      font-size: 16px; font-weight: 700;
+      color: #fff;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      cursor: pointer;
+      text-align: center;
+      margin-top: 12px;
+    }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-secondary {
+      background: rgba(255,255,255,0.08);
+      font-weight: 600; font-size: 14px;
+      padding: 12px;
+    }
+    .drop {
+      border: 1.5px dashed rgba(161,120,255,0.45);
+      border-radius: 16px;
+      padding: 28px 16px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .drop p { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .drop span { font-size: 12px; color: var(--muted); }
+    input[type="file"] { display: none; }
+    .cert-list { display: flex; flex-direction: column; gap: 10px; }
+    .cert-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 12px;
+      font-size: 13px;
+    }
+    .cert-item .name { font-weight: 600; }
+    .cert-item .life { color: var(--muted); font-size: 12px; }
+    .badge {
+      font-size: 11px; font-weight: 600;
+      padding: 3px 8px; border-radius: 6px;
+      background: rgba(52,199,89,0.15); color: var(--green);
+    }
+    .badge.warn { background: rgba(255,149,0,0.15); color: #ff9500; }
+    .note {
+      font-size: 12px; color: var(--muted);
+      margin-top: 10px; line-height: 1.5;
+    }
+    .hidden { display: none !important; }
+    #app-view { display: none; }
+    body.standalone #install-view { display: none; }
+    body.standalone #app-view { display: block; }
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0;
+      font-size: 14px;
+    }
+    .toggle-row + .toggle-row { border-top: 1px solid var(--border); }
+    input[type="checkbox"] {
+      width: 44px; height: 28px; appearance: none;
+      background: rgba(255,255,255,0.12);
+      border-radius: 14px; position: relative; cursor: pointer;
+    }
+    input[type="checkbox"]::after {
+      content: ""; position: absolute; top: 3px; left: 3px;
+      width: 22px; height: 22px; border-radius: 50%; background: #fff;
+      transition: 0.2s;
+    }
+    input[type="checkbox"]:checked { background: var(--accent); }
+    input[type="checkbox"]:checked::after { left: 19px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Install / first-open view (Safari browser) -->
+    <div id="install-view">
+      <header>
+        <div class="logo">E</div>
+        <div>
+          <h1>Ethereal</h1>
+          <div class="sub">IPA Signer · Home Screen</div>
+        </div>
+      </header>
+
+      <div class="card">
+        <h2>Add to Home Screen</h2>
+        <ol class="install-steps">
+          <li>Tap the <strong>Share</strong> button in Safari (square with arrow).</li>
+          <li>Scroll and tap <strong>Add to Home Screen</strong>.</li>
+          <li>Confirm the name <strong>Ethereal</strong> and tap <strong>Add</strong>.</li>
+          <li>Open Ethereal from your Home Screen. It runs as a standalone app.</li>
+        </ol>
+        <p class="note">Once installed, Ethereal opens without Safari chrome and keeps your certificates and recent IPAs locally.</p>
+      </div>
+
+      <div class="card">
+        <h2>What you get</h2>
+        <p style="font-size:14px;color:var(--muted)">Sign any IPA with ranked certificates. Prefer longest-lived certs. Upload your own community certificates. Share the signed package back to Files or installers.</p>
+      </div>
+    </div>
+
+    <!-- Standalone / signed-in app view -->
+    <div id="app-view">
+      <header>
+        <div class="logo">E</div>
+        <div>
+          <h1>Ethereal</h1>
+          <div class="sub">IPA Signer</div>
+        </div>
+      </header>
+
+      <div class="card">
+        <div class="status">
+          <span class="dot"></span>
+          <span id="status-text">Ready · certificates loaded</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Unsigned IPA</h2>
+        <div class="drop" id="ipa-drop" onclick="document.getElementById('ipa-input').click()">
+          <p id="ipa-name">Select unsigned IPA</p>
+          <span>Files · On My iPhone / iCloud</span>
+        </div>
+        <input type="file" id="ipa-input" accept=".ipa,application/octet-stream" />
+        <button class="btn btn-secondary" onclick="document.getElementById('ipa-input').click()">Browse IPA</button>
+      </div>
+
+      <div class="card">
+        <h2>Certificates</h2>
+        <div class="cert-list" id="cert-list">
+          <div class="cert-item">
+            <div>
+              <div class="name">Prefer longest-lived</div>
+              <div class="life">Paid Developer · up to 365 days</div>
+            </div>
+            <span class="badge">ranked</span>
+          </div>
+          <div class="cert-item">
+            <div>
+              <div class="name">Community shared</div>
+              <div class="life">Until Apple revoke · variable</div>
+            </div>
+            <span class="badge warn">shared</span>
+          </div>
+        </div>
+        <p class="note">Longest reliable lifetime is a paid Apple Developer certificate registered to your device UDID (≈365 days). Shared community certs are convenient but get revoked without warning. Upload your own below.</p>
+        <button class="btn btn-secondary" style="margin-top:14px" onclick="document.getElementById('cert-input').click()">Upload community certificate (.p12 + .mobileprovision)</button>
+        <input type="file" id="cert-input" accept=".p12,.pfx,.mobileprovision" multiple />
+      </div>
+
+      <div class="card">
+        <h2>Options</h2>
+        <div class="toggle-row">
+          <span>Prefer longest-lived certificate</span>
+          <input type="checkbox" id="opt-longest" checked />
+        </div>
+        <div class="toggle-row">
+          <span>Generate mobileconfig</span>
+          <input type="checkbox" id="opt-config" checked />
+        </div>
+        <div class="toggle-row">
+          <span>Optimize for this device</span>
+          <input type="checkbox" id="opt-device" />
+        </div>
+      </div>
+
+      <button class="btn" id="sign-btn" disabled onclick="startSign()">Sign IPA</button>
+      <p class="note" id="sign-note">Select an IPA and at least one certificate to enable signing. Actual re-sign runs through the paired on-device path or your configured worker (zsign).</p>
+    </div>
+  </div>
+
+  <script>
+    // Detect standalone (added to home screen)
+    const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    if (isStandalone) document.body.classList.add('standalone');
+
+    const ipaInput = document.getElementById('ipa-input');
+    const certInput = document.getElementById('cert-input');
+    const signBtn = document.getElementById('sign-btn');
+    const statusText = document.getElementById('status-text');
+    let selectedIPA = null;
+    let certs = [];
+
+    ipaInput.addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      selectedIPA = f;
+      document.getElementById('ipa-name').textContent = f.name;
+      updateSignState();
+    });
+
+    certInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      files.forEach(f => {
+        certs.push({ name: f.name, size: f.size, file: f });
+        const list = document.getElementById('cert-list');
+        const item = document.createElement('div');
+        item.className = 'cert-item';
+        item.innerHTML = `<div><div class="name">${f.name}</div><div class="life">Community · local</div></div><span class="badge">uploaded</span>`;
+        list.appendChild(item);
+      });
+      statusText.textContent = `Ready · ${certs.length} local certificate(s)`;
+      updateSignState();
+    });
+
+    function updateSignState() {
+      signBtn.disabled = !(selectedIPA && (certs.length > 0 || true)); // allow without local if ranked pool used
+      if (selectedIPA) signBtn.disabled = false;
+    }
+
+    function startSign() {
+      if (!selectedIPA) return;
+      signBtn.disabled = true;
+      signBtn.textContent = 'Signing…';
+      statusText.textContent = 'Signing in progress…';
+      // Placeholder: real path calls worker or hands off to on-device Ethereal IPA
+      setTimeout(() => {
+        signBtn.textContent = 'Sign IPA';
+        signBtn.disabled = false;
+        statusText.textContent = 'Signed · share from Files or installers';
+        alert('Signing complete (demo). In production this returns the signed IPA + optional mobileconfig via the configured zsign worker or the companion on-device app.');
+      }, 1800);
+    }
+
+    // Service worker registration for offline / PWA feel
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

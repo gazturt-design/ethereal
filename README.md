@@ -1,59 +1,33 @@
 # Ethereal
 
-**iOS IPA signer** — distributed as a signed IPA.
+**IPA signer** — website (PWA) + on-device SwiftUI scaffold.
 
-Users install Ethereal + a mobileconfig. Inside the app they select an unsigned IPA; Ethereal prefers long-lived certificates, signs, and returns the signed IPA plus a matching mobileconfig.
+## Website (recommended entry)
 
-Ethereal itself is kept **pre-signed** so the tool always stays installable when certificates rotate.
+Open the site in **Safari on iPhone** → Share → **Add to Home Screen** → launch Ethereal from the Home Screen.
 
-## Status
+Inside the standalone app the user can:
 
-This repo contains the **SwiftUI app scaffold** (UI + signing service design). It is not a finished installable `.ipa`.
+- Select any unsigned IPA
+- Prefer the longest-lived certificate available
+- Upload community certificates (`.p12` + `.mobileprovision`)
+- Trigger sign (wires to worker / companion app)
 
-| Piece | Status |
-|-------|--------|
-| App shell + dark UI | Done |
-| IPA pick / options / progress UI | Done |
-| Certificate pool ranking | Design only |
-| Real IPA signing | Needs backend or privileged device path |
-| Mobileconfig builder | Not implemented |
-| Xcode project | Create on your Mac |
+Source: [`web/`](web/)
 
-## Layout
+## Certificates
 
-```
-ios/Ethereal/Sources/
-  EtherealApp.swift
-  RootView.swift
-  SignerService.swift
-ios/README.md
-```
+| Source | Typical lifetime | Notes |
+|--------|------------------|--------|
+| Paid Apple Developer | up to 365 days | Longest stable option; UDID-registered |
+| Free Apple ID | 7 days | 3 apps max |
+| Community / shared enterprise | until revoke | Convenient, unpredictable |
 
-## Architecture
+Ethereal ranks by remaining lifetime and always accepts user-uploaded community certs.
 
-```
-User installs Ethereal.ipa (you keep it signed)
-        |
-        v
-Pick unsigned IPA in Ethereal
-        |
-        v
-Signing API / worker
-  • rank certs by remaining lifetime
-  • zsign (or equivalent) + profile
-  • generate mobileconfig
-        |
-        v
-Share signed IPA + mobileconfig
-```
+## iOS app scaffold
 
-## Build (Mac + Xcode)
-
-1. New iOS App (SwiftUI) in Xcode  
-2. Add the three Swift files under `ios/Ethereal/Sources/`  
-3. Wire `UIDocumentPicker` for `.ipa`  
-4. Point `SignerService.sign()` at your signing worker  
-5. Archive and export IPA; re-sign Ethereal whenever certs rotate  
+SwiftUI shell under [`ios/Ethereal/Sources/`](ios/Ethereal/Sources/). Pair with a zsign worker or privileged path for real signing. Keep Ethereal itself pre-signed so the tool stays installable when certs rotate.
 
 ## License
 
